@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amber in verse</title>
+<meta name="claude:search" content="A zoomable portrait of a laughing woman with windblown golden hair, drawn entirely in lines of tiny poetry. Zoom from the whole face down to single poems, or follow a guided tour of twelve glyph-art pieces hidden in the hair, eyes, laugh and pink triangle hair clip. A deep-zoom text portrait, or calligram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#2f6cc4;--bark:#2b160d;--ink:#fff1e2;--soft:#e2bfa4;--pink:#f5b3c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 400px;overflow:hidden}
+#stage{position:relative;background:var(--sky) url(tiles/0_0_0.jpg) center/contain no-repeat}
+#view{width:100%;height:100%}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+aside{background:var(--bark);padding:24px 20px 16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+h1{font:600 44px/1 "Grenze Gotisch",Georgia,serif;margin:0}
+h2{font:700 21px/1.2 "Alegreya Sans",system-ui,sans-serif;margin:0}
+p{margin:0}
+#where{color:var(--soft)}
+pre{margin:0;font:13px/1.45 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;overflow-x:auto;padding-bottom:6px}
+button{font:700 16px/1 "Alegreya Sans",system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:#4a2a1a;color:var(--ink);cursor:pointer}
+button:hover{background:#613924}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+#next{background:var(--pink);color:var(--bark);flex:1}
+#next:hover{background:#ffcbd8}
+#zoom button{background:var(--bark)}
+nav{display:flex;gap:8px;position:sticky;bottom:-16px;background:var(--bark);padding-block:10px 16px;margin-top:auto;margin-bottom:-16px}
+#sign{color:var(--soft);font-size:15px}
+@media(max-width:860px){
+ body{grid-template:minmax(0,1fr) min(42%,340px)/minmax(0,1fr)}
+ aside{padding:14px 16px 16px;gap:8px}h1{font-size:34px}
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Zoomable portrait"><div id="view"></div>
+<div id="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole portrait</button></div></main>
+<aside>
+<h1>Amber in verse</h1>
+<div id="card" aria-live="polite">
+<h2 id="name">Every strand is a line of poetry</h2>
+<p id="where">Pinch, scroll or drag to get closer. Twelve bigger poems are hidden in the hair, the sky, the freckles, the eyes, the laugh and the triangle.</p>
+</div>
+<pre id="poem" tabindex="0" aria-label="Poem text" hidden></pre>
+<p id="sign">Made for Amber by Unicode Elemental. #simsanta</p>
+<nav><button id="prev" hidden>Back</button><button id="next">Show me the hidden poems</button></nav>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
+<script>
+{
+const PIECES=/*PIECES*/;
+const $=i=>document.getElementById(i);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let at=-1,view=null,intro=0;
+if(window.OpenSeadragon){
+  view=OpenSeadragon({element:$('view'),showNavigationControl:false,showNavigator:false,visibilityRatio:.6,minZoomImageRatio:.8,maxZoomPixelRatio:3,
+    animationTime:still?0:1.6,springStiffness:7,gestureSettingsMouse:{clickToZoom:false,dblClickToZoom:true},
+    tileSources:{width:12000,height:12000,tileSize:1500,tileOverlap:0,minLevel:0,maxLevel:4,getTileUrl:(l,x,y)=>`tiles/${l}_${x}_${y}.jpg`}});
+  view.addOnceHandler('open',()=>{
+    $('stage').style.backgroundImage='none';
+    if(still)return;
+    // Open inside the near eye, then pull back to the whole face.
+    view.viewport.fitBounds(box(PIECES.find(p=>p.id==='shimmer')),true);
+    intro=setTimeout(()=>{intro=0;pace(7);view.viewport.goHome();intro=setTimeout(()=>{intro=0;pace(1.6)},7200)},1800);
+  });
+  for(const e of['canvas-press','canvas-scroll'])view.addHandler(e,wake);
+}
+function pace(s){const v=view.viewport;for(const k of[v.centerSpringX,v.centerSpringY,v.zoomSpring])k.animationTime=still?0:s}
+function wake(){if(intro){clearTimeout(intro);intro=0;pace(1.6)}}
+function box(p){const w=p.w*1.25/1000,h=p.h*1.3/1000;return new OpenSeadragon.Rect(p.x/1000-w/2,p.y/1000-h/2,w,h)}
+function show(i){
+  wake();at=i;const p=PIECES[i],on=!!p;
+  if(view){on?view.viewport.fitBounds(box(p)):view.viewport.goHome()}
+  $('name').textContent=on?p.name:'Every strand is a line of poetry';
+  $('where').textContent=on?`${p.where} · ${i+1} of ${PIECES.length}`:'Those are all twelve. The rest is made of hundreds of smaller ones, so wander.';
+  $('poem').textContent=on?p.text:'';$('poem').hidden=!on;$('sign').hidden=on;$('prev').hidden=!on;
+  $('next').textContent=!on?'Show me the hidden poems':i<PIECES.length-1?'Next poem':'Back to the whole portrait';
+}
+const next=()=>show(at+1<PIECES.length?at+1:-1),prev=()=>show(at-1);
+$('next').onclick=next;$('prev').onclick=prev;
+$('all').onclick=()=>{wake();view&&view.viewport.goHome()};
+const by=f=>{wake();if(view){view.viewport.zoomBy(f);view.viewport.applyConstraints()}};
+$('in').onclick=()=>by(1.8);$('out').onclick=()=>by(1/1.8);
+addEventListener('keydown',e=>{if($('stage').contains(e.target)||e.target===$('poem'))return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft'&&at>=0)prev()});
+}
+</script>
+</body>
+</html>
