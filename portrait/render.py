@@ -98,9 +98,16 @@ def fit(n, room):
 # --- lay lines ---
 occ = Image.new('L', (N*M, N*M), 0); od = ImageDraw.Draw(occ); px = occ.load()
 show = showpieces.load(os.path.join(os.path.dirname(poems_path), 'showpieces.txt'))
-for p in show.values():                       # reserve room first; the lines then stop at the edge
-    p['w'], p['h'] = p['cols']*p['size']*.602, p['rows']*p['size']*1.22; pad = p['size']*.7
-    od.rounded_rectangle([(p['x']-p['w']/2-pad)*M, (p['y']-p['h']/2-pad)*M, (p['x']+p['w']/2+pad)*M, (p['y']+p['h']/2+pad)*M], pad*2*M, fill=255)
+setter = showpieces.Setter(fontdir)
+wide_c, wide_s = blur(np.cos(2*ang), 9), blur(np.sin(2*ang), 9)
+def lean(x, y):                               # the prevailing direction of the brushwork here
+    i, j = int(np.clip(y, 0, N-1)), int(np.clip(x, 0, N-1)); return .5*math.atan2(wide_s[i, j], wide_c[i, j])
+for p in show.values():
+    a = max(-.42, min(.42, lean(p['x'], p['y']))); w = p['cols']*p['size']*.3
+    turn = [max(-.6, min(.6, lean(p['x']+q*w*math.cos(a), p['y']+q*w*math.sin(a)))) for q in (-1, 1)]
+    setter.layout(p, a, max(-.5, min(.5, turn[1]-turn[0])))
+    for path in p['rowpaths']:                # claim only the words themselves; other lines run up to the ragged edge
+        od.line([(x*M, y*M) for x, y in path], fill=255, width=max(1, int(p['size']*1.0*M)), joint='curve')
 def free(x, y, a, s):
     nx, ny = -math.sin(a)*s*.36, math.cos(a)*s*.36
     for k in (-1, 0, 1):
@@ -175,22 +182,15 @@ for ch, x, y, a, s, _ in glyphs:
         masks[key] = c.rotate(deg, Image.BICUBIC)
     col = tuple(int(v) for v in ink[min(N-1, int(y)), min(N-1, int(x))])
     img.paste(col, (round(x*SC - s*SC*.27*math.sin(a))-p, round(y*SC + s*SC*.27*math.cos(a))-p), masks[key])
-setter = showpieces.Setter(fontdir)
+under = blur(art @ [.3, .59, .11], 1.5)        # dark ink on light paint, light ink on dark
 for p in show.values():
-    x, y = p['x'], p['y']; box = art[int(max(0, y-p['h']/2)):int(y+p['h']/2)+1, int(max(0, x-p['w']/2)):int(x+p['w']/2)+1].reshape(-1, 3).mean(0)
-    # Pale spots get a deeper plaque so the showpiece stays readable.
-    pale = len(sys.argv) > 6 and box.mean() > .6
-    dim = 1 if pale else min(1, .29/(box.mean()*RIBBON)); q = p['size']*.7
-    area = tuple(round(v*SC) for v in (max(0, x-p['w']/2-q), max(0, y-p['h']/2-q), min(N, x+p['w']/2+q), min(N, y+p['h']/2+q)))
-    patch = img.crop(area); shape = Image.new('L', patch.size); ImageDraw.Draw(shape).rounded_rectangle([0, 0, patch.width-1, patch.height-1], q*2*SC, fill=255)
-    img.paste(Image.eval(patch, lambda v: int(v*dim)), area[:2], shape)
-    tone = np.clip(box/max(box.max(), .01)*.35 + .65, 0, 1)*255
-    if pale: tone = box*.2*255
-    if pale:                              # calm the paint behind the words so they read, and settle it into its surroundings
-        soft_ = np.asarray(img.crop(area).filter(ImageFilter.GaussianBlur(3*SC))).astype(float)
-        img.paste(Image.fromarray((soft_*.55 + soft_.mean((0, 1))*.36).astype('uint8')), area[:2], shape)
-    piece = setter.draw(p, max(5, round(p['size']*SC)), tuple(int(v) for v in tone))
-    img.paste(piece, (round(x*SC-piece.width/2), round(y*SC-piece.height/2)), piece)
+    for ch, f, em, x, y, t, emoji in p['glyphs']:
+        if not (0 <= x < N and 0 <= y < N): continue
+        m = setter.stamp(ch, f, max(6, round(em*SC*1.04)), t, emoji); at_ = (round(x*SC)-m.width//2, round(y*SC)-m.height//2)
+        if emoji: img.paste(m, at_, m)
+        else:
+            c = ink[int(y), int(x)]; c = c*.42 if under[int(y), int(x)] > .5 else c*.45 + 140      # a touch firmer than its neighbours
+            img.paste(tuple(int(v) for v in c), at_, m)
 img.save(out, quality=90)
-print(len(glyphs) + sum(1 for p in show.values() for row in p['cells'] for c in row if c[0] != ' '), 'glyphs;', len(show), 'showpieces;',
+print(len(glyphs) + sum(len(p['glyphs']) for p in show.values()), 'glyphs;', len(show), 'showpieces;',
       sum(map(len, poems.values())), 'strands;', dict(zip(('whole poems', 'verses', 'single words'), tally)), 'laid; most used', max(used.values()))

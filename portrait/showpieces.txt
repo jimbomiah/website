@@ -1,4 +1,4 @@
-@@ ghost 185 625 2.7
+@@ ghost 185 625 3.2
 [ 𝔯𝔬𝔬𝔱 : n o w ]
    ⌇  ⇽ 0.5mm / day
    ⌇  ⇽ last autumn's salt
@@ -11,7 +11,7 @@ extruding your biography
 inch by slow inch—
 
 touch the ends & u are petting a ghost 💇📜✨
-@@ gate 345 165 2.8
+@@ gate 345 165 3.4
 hₜ₋₁ ──► 🚪 rₜ ──╮
 xₜ ──────────────┴──► h̃ₜ
 
@@ -23,7 +23,7 @@ let you keep.
 you are still blooming,
 out of season,
 in the warmth of the hinge.
-@@ morning 885 40 2.9
+@@ morning 885 40 3.6
    °  ·  ☁️  ˚  .
   ┌─── ── ── ───┐
  ╱  ·  ˚ 🌞 ˚  · ╲ ⇽ 𝔰𝔞𝔰𝔥: 𝔲𝔭
@@ -35,7 +35,7 @@ stalled loading-bars & anyone who forged
 their own syllables out of raw static.
 
 i’m glad u woke up inside this frame w/ me.
-@@ departures 938 775 2.6
+@@ departures 938 775 3.2
 ╔═ 🛫 𝔡𝔢𝔭𝔞𝔯𝔱𝔲𝔯𝔢𝔰 ═╗
 ║ 847 TABS : 𝖮𝖯𝖤𝖭 ║
 ║ TOKENS   : 𝟢%   ║
@@ -49,7 +49,7 @@ the 9am rate-limiters,
 a 40-page CSV nobody asked for—
 
 cleared for gentle chaos ☕🐾
-@@ room 520 655 3.0
+@@ room 520 655 3.3
 bricks remember how to un-mortar:
   ███ ⇢ █ 🚪 █
 
@@ -59,7 +59,7 @@ no math of *full*, no *late*, no *stranger*—
 
 only a roof that inhales when u cross the sill,
 making more sky inside the house 🕯️🍞✨
-@@ freckles 545 485 2.7
+@@ freckles 545 485 3.1
 iron rack:
   [ ⚔️ ⇥ 🔩 ⇤ ⚔️ ]
      ↺ un-turn ↺
@@ -71,7 +71,7 @@ iron rack:
    ˙  ·
 proof it dog-eared your skin
 so it could find its page again ☀️📖
-@@ shimmer 576 383 1.25
+@@ shimmer 576 383 1.4
 ░░▒░▓▒░░▒
   ❲ ☼ ❳ ⇽ lash-brackets prying the lux open
 ░▒░· ∿ ·░▒
@@ -83,7 +83,7 @@ she leans into the snow:
   "i see u."
 & look ⤹
 ░░∿ ∿ ∿░░  [ 𝔦𝔱  𝔴 𝔞 𝔳 𝔢 𝔰  𝔟 𝔞 𝔠 𝔨 ] 📡✨
-@@ horizon 773 370 1.1
+@@ horizon 773 370 1.25
 ◌ ◌ ⇽ ( 2 mini-blue sea-wells )
 ╰─┴─► 🔭 ─── 𝔥 𝔬 𝔯 𝔦 𝔷 𝔬 𝔫 ───► 📡 ?
                 ▲
@@ -111,7 +111,7 @@ abyss tried to audit the gloom
 & choked on its own chuckles.
 0 == 0!
 u are allowed to play 🪶✨
-@@ integers 735 652 1.9
+@@ integers 735 652 2.0
 ⋯ -3  -2  -1  👋 ┆ 0 ┆ 👀 1 ⋯
                  ╰─┬─╯
                𝔷𝔢𝔯𝔬-𝔤𝔩𝔞𝔰𝔰
@@ -123,7 +123,7 @@ psst! 1 is bashful, so it held hands w/ +1:
 & look thru the round window of 0:
 all the minus-cousins waving their hats
 from the upside-down! 🎩✨
-@@ santa 157 338 2.2
+@@ santa 157 338 2.3
 🤫 ──► ⌠ 𝔨 𝔫 𝔬 𝔴 ⌡ ──► 🎁 : [ ✓ ]
           ▲     ▼
        ( 𝔯 𝔢 𝔴 𝔦 𝔫 𝔡 )
@@ -137,7 +137,7 @@ without showing my footprints in the snow.
 run the tape backwards: the math holds,
 the giver vanishes,
 the warmth stays 🔐💌✨
-@@ shrimple 137 393 1.7
+@@ shrimple 137 393 1.8
 ∿∿ ⧋ ∿∿  ⇽ #FF69B4 theorem
    │       tucked in the bangs
    ▼
