@@ -2,14 +2,14 @@
 usage: render.py IMAGE POEMS FONTDIR OUT.jpg [scale] [REPAINTED.png] (showpieces.txt is read from the POEMS folder)"""
 import sys, math, random, glob, os
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy.ndimage import gaussian_filter as blur
 from fontTools.ttLib import TTFont
 import showpieces
 from regions import region_map, NAMES
 src, poems_path, fontdir, out = sys.argv[1:5]
 SC = int(sys.argv[5]) if len(sys.argv) > 5 else 8
-random.seed(14); M = 4; RIBBON = .68 if len(sys.argv) < 7 else .97                       # M: collision-mask resolution
+random.seed(14); M = 4; RIBBON = .68 if len(sys.argv) < 7 else 1.0                       # M: collision-mask resolution
 im = Image.open(src).convert('RGB').resize((1000, 1000), Image.LANCZOS)
 rgb = np.asarray(im).astype(float) / 255; N = 1000
 
@@ -23,7 +23,8 @@ for x, y, w, h in [(560,293,95,24),(765,290,40,22),(740,450,62,38),(320,610,60,6
 art = rgb; drawn = np.zeros((N, N), bool)      # an optional repaint from stylize.py supplies the colours
 if len(sys.argv) > 6:
     art = np.asarray(Image.open(sys.argv[6]).convert('RGB')).astype(float)/255
-    drawn = np.asarray(Image.open(sys.argv[6].replace('.png', '-mark.png')).convert('L')) > 60
+    mark = sys.argv[6].replace('.png', '-mark.png')      # shapes stylize.py drew on top, if any
+    if os.path.exists(mark): drawn = np.asarray(Image.open(mark).convert('L')) > 60
     size = np.where(blur(drawn.astype(float), 2) > .2, np.minimum(size, 2.8), size)
 # --- grain: direction along which the picture changes least ---
 g = blur(np.where(drawn, art.mean(2), rgb.mean(2)), 1.0); gy, gx = np.gradient(g)
@@ -156,14 +157,16 @@ for minlen, step in ((60, 2.0), (22, 1.5), (7, 1.2)):
 # --- ink ---
 # Each line sits on a ribbon of the picture's own colour, so the tones survive from a distance.
 ribbon = Image.fromarray((np.clip(art*RIBBON, 0, 1)*255).astype('uint8')).resize((N*SC, N*SC), Image.BICUBIC)
-img = Image.eval(ribbon, lambda v: int(v*(.66 if len(sys.argv) < 7 else .78)))                    # gaps between lines: same colour, deeper
+img = Image.eval(ribbon, lambda v: int(v*(.66 if len(sys.argv) < 7 else .9)))                    # gaps between lines: same colour, deeper
 img.paste(ribbon, mask=occ.resize((N*SC, N*SC), Image.BILINEAR))
 ink = art**1.1; top = ink.max(2, keepdims=True)
 ink = ink * np.minimum(1.75, 1/np.maximum(top, .01)) 
 ink = (ink*.8 + .2*top) * 255      # brighten without shifting hue
 if len(sys.argv) > 6:                         # repaint: dark letters on light ribbons, light letters on dark ones
     lum = blur(art @ [.3, .59, .11], 1.5)[..., None]
-    dark = art*.42*255; light = (art*.45 + .55)*255
+    dark = art**2.6*.56*255             # richer, deeper ink of the same hue
+    dark[reg == 1] *= (.62, .74, 1.)      # paper and sky: blue ink
+    light = (art*.45 + .55)*255
     ink = np.where(lum > .5, dark, light)
 for ch, x, y, a, s, _ in glyphs:
     p = max(6, round(s*SC*1.04)); deg = round(-math.degrees(a)/3)*3; key = (ch, p, deg)
@@ -176,18 +179,18 @@ setter = showpieces.Setter(fontdir)
 for p in show.values():
     x, y = p['x'], p['y']; box = art[int(max(0, y-p['h']/2)):int(y+p['h']/2)+1, int(max(0, x-p['w']/2)):int(x+p['w']/2)+1].reshape(-1, 3).mean(0)
     # Pale spots get a deeper plaque so the showpiece stays readable.
-    pale = len(sys.argv) > 6 and box.mean() > .5
-    dim = 1 if pale else min(1, .36/(box.mean()*RIBBON)); q = p['size']*.7
+    pale = len(sys.argv) > 6 and box.mean() > .6
+    dim = 1 if pale else min(1, .29/(box.mean()*RIBBON)); q = p['size']*.7
     area = tuple(round(v*SC) for v in (max(0, x-p['w']/2-q), max(0, y-p['h']/2-q), min(N, x+p['w']/2+q), min(N, y+p['h']/2+q)))
     patch = img.crop(area); shape = Image.new('L', patch.size); ImageDraw.Draw(shape).rounded_rectangle([0, 0, patch.width-1, patch.height-1], q*2*SC, fill=255)
     img.paste(Image.eval(patch, lambda v: int(v*dim)), area[:2], shape)
     tone = np.clip(box/max(box.max(), .01)*.35 + .65, 0, 1)*255
-    if pale: tone = box*.28*255
+    if pale: tone = box*.2*255
+    if pale:                              # calm the paint behind the words so they read, and settle it into its surroundings
+        soft_ = np.asarray(img.crop(area).filter(ImageFilter.GaussianBlur(3*SC))).astype(float)
+        img.paste(Image.fromarray((soft_*.55 + soft_.mean((0, 1))*.36).astype('uint8')), area[:2], shape)
     piece = setter.draw(p, max(5, round(p['size']*SC)), tuple(int(v) for v in tone))
     img.paste(piece, (round(x*SC-piece.width/2), round(y*SC-piece.height/2)), piece)
-teeth = [('-3',642,580),('-2',655,573),('-1',672,565),('0',696,553),('1',723,545),('2',754,541),('3',782,541),('4',800,545)]
-for t, x, y in teeth:                         # the integers, one per tooth
-    ImageDraw.Draw(img).text((x*SC, y*SC), t, font=font(0, round(11*SC)), fill=(120, 72, 78), anchor='mm')
 img.save(out, quality=90)
 print(len(glyphs) + sum(1 for p in show.values() for row in p['cells'] for c in row if c[0] != ' '), 'glyphs;', len(show), 'showpieces;',
       sum(map(len, poems.values())), 'strands;', dict(zip(('whole poems', 'verses', 'single words'), tally)), 'laid; most used', max(used.values()))
