@@ -1,0 +1,152 @@
+"""Draw a picture entirely out of poems: each line of text follows the grain of the image.
+usage: render.py IMAGE POEMS FONTDIR OUT.png [scale]"""
+import sys, math, random, glob
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy.ndimage import gaussian_filter as blur
+from fontTools.ttLib import TTFont
+src, poems_path, fontdir, out = sys.argv[1:5]
+SC = int(sys.argv[5]) if len(sys.argv) > 5 else 8
+random.seed(14); M = 4; RIBBON = .68                       # M: collision-mask resolution
+im = Image.open(src).convert('RGB').resize((1000, 1000), Image.LANCZOS)
+rgb = np.asarray(im).astype(float) / 255; N = 1000
+
+# --- regions (hand-placed for this illustration) ---
+R = Image.new('L', (N, N), 0); d = ImageDraw.Draw(R)            # 0 hair
+d.polygon([(530,175),(640,150),(740,185),(800,290),(850,440),(860,560),(835,740),(800,805),(690,815),(680,1000),(395,1000),
+           (365,740),(350,670),(255,610),(240,565),(300,540),(400,560),(430,440),(470,330),(515,250)], fill=2)
+for box in [(462,328,640,425),(728,325,842,398)]: d.ellipse(box, fill=3)
+d.polygon([(625,575),(700,520),(790,495),(825,530),(825,660),(790,700),(720,680),(650,625)], fill=4)
+d.polygon([(105,252),(267,352),(108,437)], fill=5)
+reg = np.array(R); reg[(rgb[..., 2] > rgb[..., 0] + .08) & (reg == 0)] = 1
+NAMES = ['hair', 'sky', 'skin', 'eye', 'mouth', 'pin']
+SIZE = np.array([4.6, 6.2, 4.2, 2.0, 2.5, 3.4])
+size = blur(SIZE[reg], 2)
+for x, y, w, h in [(560,293,95,24),(765,290,40,22),(740,450,62,38),(320,610,60,60)]:  # brows, nose, ear
+    yy, xx = np.mgrid[:N, :N]; size = np.where(((xx-x)/w)**2 + ((yy-y)/h)**2 < 1, np.minimum(size, 3.0), size)
+
+# --- grain: direction along which the picture changes least ---
+g = blur(rgb.mean(2), 1.0); gy, gx = np.gradient(g)
+def grain(s): return [blur(a, s) for a in (gx*gx, gy*gy, gx*gy)]
+fine, broad = grain(4), grain(16)
+soft = np.isin(reg, [1, 2]).astype(float); soft = blur(soft, 3)
+J = [f*(1-soft) + b*soft for f, b in zip(fine, broad)]
+J[1] = J[1] + 2e-5 + soft*2e-4                # weak pull toward horizontal, stronger on sky and skin
+ang = .5*np.arctan2(2*J[2], J[0]-J[1]) + np.pi/2
+c2, s2 = blur(np.cos(2*ang), 2), blur(np.sin(2*ang), 2)
+ang = .5*np.arctan2(s2, c2)
+
+# --- fonts and lettering ---
+paths = ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'] + sorted(glob.glob(fontdir + '/**/*.ttf', recursive=True))
+cmaps = [set(TTFont(p).getBestCmap()) for p in paths]; fonts = {}; advs = {}; masks = {}
+def face(ch):
+    for i, c in enumerate(cmaps):
+        if ord(ch) in c: return i
+    sys.exit(f'no font has U+{ord(ch):04X}')
+def font(i, px):
+    if (i, px) not in fonts: fonts[i, px] = ImageFont.truetype(paths[i], px)
+    return fonts[i, px]
+def adv(ch):
+    if ch not in advs: advs[ch] = font(face(ch), 100).getlength(ch) / 100
+    return advs[ch]
+def alpha(base): return lambda s: ''.join(chr(base+ord(c)-97) if 'a' <= c <= 'z' else c for c in s)
+PLAIN, FRAK, SCRIPT, DOUBLE, SLANT = (lambda s: s), alpha(0x1D586), alpha(0x1D4EA), alpha(0x1D552), alpha(0x1D656)
+STYLES = {'hair': [PLAIN, PLAIN, SCRIPT, FRAK, SLANT], 'sky': [PLAIN, SLANT, DOUBLE], 'skin': [PLAIN, PLAIN, SLANT],
+          'eye': [PLAIN], 'mouth': [PLAIN], 'pin': [DOUBLE, PLAIN]}
+SEP = {'hair': ' ❀ ', 'sky': ' ☀ ', 'skin': ' · ', 'eye': ' ✦ ', 'mouth': ' · ', 'pin': ' △ '}
+poems, cur = {n: [] for n in NAMES}, None
+for l in open(poems_path, encoding='utf-8'):
+    l = l.strip()
+    if l.startswith('# region:'): cur = l.split(':')[1].strip()
+    elif l: poems[cur].append(l.replace(' / ', '  '))
+decks = {n: [] for n in NAMES}
+def poem(n):
+    if not decks[n]: decks[n] = random.sample(poems[n], len(poems[n]))
+    style = random.choice(STYLES[n])
+    return [style(w) for w in decks[n].pop().split()] + [SEP[n].strip()]
+def width(w): return sum(adv(c) for c in w)
+def fit(n, room):
+    """Whole words filling `room` ems: a run of poems, or one word where the gap is tiny."""
+    if room < 9:
+        words = [w for q in poems[n] for w in q.split() if room*.72 <= width(w) <= room]
+        return random.choice(words) if words else SEP[n].strip() if room >= .9 else ''
+    words, used = [], 0
+    while True:
+        for w in poem(n):
+            used += width(w) + (.35 if words else 0)
+            if used > room: return ' '.join(words)
+            words.append(w)
+
+# --- lay lines ---
+occ = Image.new('L', (N*M, N*M), 0); od = ImageDraw.Draw(occ); px = occ.load()
+def free(x, y, a, s):
+    nx, ny = -math.sin(a)*s*.36, math.cos(a)*s*.36
+    for k in (-1, 0, 1):
+        u, v = int((x+k*nx)*M), int((y+k*ny)*M)
+        if not (0 <= u < N*M and 0 <= v < N*M) or px[u, v]: return False
+    return True
+def walk(x, y, sign, home, limit):
+    pts, a0 = [], None
+    while len(pts) < limit:
+        i, j = int(y), int(x)
+        if not (0 <= i < N and 0 <= j < N) or reg[i, j] != home: break
+        a, s = ang[i, j], size[i, j]
+        if a0 is None: a0 = a if sign > 0 else a + math.pi
+        a += math.pi*round((a0-a)/math.pi)
+        if abs(a-a0) > .5 or not free(x, y, a, s): break
+        pts.append((x, y)); a0 = a; x += math.cos(a); y += math.sin(a)
+    return pts
+glyphs = []; whole = 0
+for minlen, step in ((60, 2.0), (22, 1.5), (7, 1.2)):
+    seeds = [(x*step, y*step) for x in range(int(N/step)) for y in range(int(N/step))]
+    random.shuffle(seeds)
+    for x, y in seeds:
+        i, j = int(y), int(x)
+        if px[int(x*M), int(y*M)]: continue
+        home = reg[i, j]; need = minlen * (.35 if home >= 3 else 1)
+        pts = walk(x, y, -1, home, 260)[::-1][:-1] + walk(x, y, 1, home, 260)
+        if len(pts) < need: continue
+        if pts[-1][0] < pts[0][0]: pts.reverse()
+        # Keep the longest stretch that never runs right to left, so no line is upside down.
+        best = run = (0, 0)
+        for k in range(1, len(pts)):
+            run = (run[0], k) if pts[k][0]-pts[k-1][0] > -.12 else (k, k)
+            if run[1]-run[0] > best[1]-best[0]: best = run
+        pts = pts[best[0]:best[1]+1]
+        if len(pts) < need: continue
+        name = NAMES[home]; ss = [size[int(b), int(a)] for a, b in pts]
+        em = np.concatenate([[0], np.cumsum([1/v for v in ss[1:]])])   # path length measured in local ems
+        text = fit(name, em[-1])
+        if not text: continue
+        whole += sum(text.count(c) for c in '❀☀·✦△')
+        natural = sum(.35 if c == ' ' else adv(c) for c in text)
+        stretch = min((em[-1]-natural)/max(1, len(text)-1), .22); t = 0.
+        X, Y = zip(*pts); idx = np.arange(len(pts))
+        def at(e):
+            f = np.interp(e, em, idx); return np.interp(f, idx, X), np.interp(f, idx, Y)
+        for ch in text:
+            w = .35 if ch == ' ' else adv(ch)
+            if ch != ' ':
+                (x0, y0), (x1, y1), (xm, ym) = at(t), at(t+w), at(t+w/2)
+                glyphs.append((ch, xm, ym, math.atan2(y1-y0, x1-x0), float(np.interp(np.interp(t+w/2, em, idx), idx, ss)), home))
+            t += w + stretch
+        for (a, b), (c, e), v in zip(pts, pts[1:], ss):
+            od.line([a*M, b*M, c*M, e*M], fill=255, width=max(1, int(v*.72*M)))
+
+# --- ink ---
+# Each line sits on a ribbon of the picture's own colour, so the tones survive from a distance.
+ribbon = Image.fromarray((np.clip(rgb*RIBBON, 0, 1)*255).astype('uint8')).resize((N*SC, N*SC), Image.BICUBIC)
+img = Image.eval(ribbon, lambda v: int(v*.66))                    # gaps between lines: same colour, deeper
+img.paste(ribbon, mask=occ.resize((N*SC, N*SC), Image.BILINEAR))
+ink = rgb**1.1; top = ink.max(2, keepdims=True)
+ink = ink * np.minimum(1.75, 1/np.maximum(top, .01)) 
+ink = (ink*.8 + .2*top) * 255      # brighten without shifting hue
+for ch, x, y, a, s, _ in glyphs:
+    p = max(6, round(s*SC*1.04)); deg = round(-math.degrees(a)/3)*3; key = (ch, p, deg)
+    if key not in masks:
+        c = Image.new('L', (p*2, p*2)); ImageDraw.Draw(c).text((p, p), ch, font=font(face(ch), p), fill=255, anchor='ms')
+        masks[key] = c.rotate(deg, Image.BICUBIC)
+    col = tuple(int(v) for v in ink[min(N-1, int(y)), min(N-1, int(x))])
+    img.paste(col, (round(x*SC - s*SC*.27*math.sin(a))-p, round(y*SC + s*SC*.27*math.cos(a))-p), masks[key])
+img.save(out, quality=88)
+print(len(glyphs), 'glyphs;', whole, 'complete poems;', sum(map(len, poems.values())), 'distinct')
