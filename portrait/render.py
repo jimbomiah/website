@@ -1,36 +1,35 @@
 """Draw a picture entirely out of poems: each line of text follows the grain of the image.
-usage: render.py IMAGE POEMS FONTDIR OUT.jpg [scale] (showpieces.txt is read from the POEMS folder)"""
+usage: render.py IMAGE POEMS FONTDIR OUT.jpg [scale] [REPAINTED.png] (showpieces.txt is read from the POEMS folder)"""
 import sys, math, random, glob, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter as blur
 from fontTools.ttLib import TTFont
 import showpieces
+from regions import region_map, NAMES
 src, poems_path, fontdir, out = sys.argv[1:5]
 SC = int(sys.argv[5]) if len(sys.argv) > 5 else 8
-random.seed(14); M = 4; RIBBON = .68                       # M: collision-mask resolution
+random.seed(14); M = 4; RIBBON = .68 if len(sys.argv) < 7 else .97                       # M: collision-mask resolution
 im = Image.open(src).convert('RGB').resize((1000, 1000), Image.LANCZOS)
 rgb = np.asarray(im).astype(float) / 255; N = 1000
 
 # --- regions (hand-placed for this illustration) ---
-R = Image.new('L', (N, N), 0); d = ImageDraw.Draw(R)            # 0 hair
-d.polygon([(530,175),(640,150),(740,185),(800,290),(850,440),(860,560),(835,740),(800,805),(690,815),(680,1000),(395,1000),
-           (365,740),(350,670),(255,610),(240,565),(300,540),(400,560),(430,440),(470,330),(515,250)], fill=2)
-for box in [(462,328,640,425),(728,325,842,398)]: d.ellipse(box, fill=3)
-d.polygon([(625,575),(700,520),(790,495),(825,530),(825,660),(790,700),(720,680),(650,625)], fill=4)
-d.polygon([(105,252),(267,352),(108,437)], fill=5)
-reg = np.array(R); reg[(rgb[..., 2] > rgb[..., 0] + .08) & (reg == 0)] = 1
-NAMES = ['hair', 'sky', 'skin', 'eye', 'mouth', 'pin']
+reg = region_map(rgb)
 SIZE = np.array([3.9, 4.8, 3.5, 1.7, 2.2, 2.6])
 size = blur(SIZE[reg], 2)
 for x, y, w, h in [(560,293,95,24),(765,290,40,22),(740,450,62,38),(320,610,60,60)]:  # brows, nose, ear
     yy, xx = np.mgrid[:N, :N]; size = np.where(((xx-x)/w)**2 + ((yy-y)/h)**2 < 1, np.minimum(size, 2.6), size)
 
+art = rgb; drawn = np.zeros((N, N), bool)      # an optional repaint from stylize.py supplies the colours
+if len(sys.argv) > 6:
+    art = np.asarray(Image.open(sys.argv[6]).convert('RGB')).astype(float)/255
+    drawn = np.asarray(Image.open(sys.argv[6].replace('.png', '-mark.png')).convert('L')) > 60
+    size = np.where(blur(drawn.astype(float), 2) > .2, np.minimum(size, 2.8), size)
 # --- grain: direction along which the picture changes least ---
-g = blur(rgb.mean(2), 1.0); gy, gx = np.gradient(g)
+g = blur(np.where(drawn, art.mean(2), rgb.mean(2)), 1.0); gy, gx = np.gradient(g)
 def grain(s): return [blur(a, s) for a in (gx*gx, gy*gy, gx*gy)]
 fine, broad = grain(4), grain(16)
-soft = np.isin(reg, [1, 2]).astype(float); soft = blur(soft, 3)
+soft = (np.isin(reg, [1, 2]) & ~drawn).astype(float); soft = blur(soft, 3)
 J = [f*(1-soft) + b*soft for f, b in zip(fine, broad)]
 # Where the picture is smooth, follow the form instead: arcs over the face, a necklace curve below the jaw.
 yy, xx = np.mgrid[:N, :N]
@@ -156,12 +155,16 @@ for minlen, step in ((60, 2.0), (22, 1.5), (7, 1.2)):
 
 # --- ink ---
 # Each line sits on a ribbon of the picture's own colour, so the tones survive from a distance.
-ribbon = Image.fromarray((np.clip(rgb*RIBBON, 0, 1)*255).astype('uint8')).resize((N*SC, N*SC), Image.BICUBIC)
-img = Image.eval(ribbon, lambda v: int(v*.66))                    # gaps between lines: same colour, deeper
+ribbon = Image.fromarray((np.clip(art*RIBBON, 0, 1)*255).astype('uint8')).resize((N*SC, N*SC), Image.BICUBIC)
+img = Image.eval(ribbon, lambda v: int(v*(.66 if len(sys.argv) < 7 else .78)))                    # gaps between lines: same colour, deeper
 img.paste(ribbon, mask=occ.resize((N*SC, N*SC), Image.BILINEAR))
-ink = rgb**1.1; top = ink.max(2, keepdims=True)
+ink = art**1.1; top = ink.max(2, keepdims=True)
 ink = ink * np.minimum(1.75, 1/np.maximum(top, .01)) 
 ink = (ink*.8 + .2*top) * 255      # brighten without shifting hue
+if len(sys.argv) > 6:                         # repaint: dark letters on light ribbons, light letters on dark ones
+    lum = blur(art @ [.3, .59, .11], 1.5)[..., None]
+    dark = art*.42*255; light = (art*.45 + .55)*255
+    ink = np.where(lum > .5, dark, light)
 for ch, x, y, a, s, _ in glyphs:
     p = max(6, round(s*SC*1.04)); deg = round(-math.degrees(a)/3)*3; key = (ch, p, deg)
     if key not in masks:
@@ -171,15 +174,17 @@ for ch, x, y, a, s, _ in glyphs:
     img.paste(col, (round(x*SC - s*SC*.27*math.sin(a))-p, round(y*SC + s*SC*.27*math.cos(a))-p), masks[key])
 setter = showpieces.Setter(fontdir)
 for p in show.values():
-    x, y = p['x'], p['y']; box = rgb[int(max(0, y-p['h']/2)):int(y+p['h']/2)+1, int(max(0, x-p['w']/2)):int(x+p['w']/2)+1].reshape(-1, 3).mean(0)
+    x, y = p['x'], p['y']; box = art[int(max(0, y-p['h']/2)):int(y+p['h']/2)+1, int(max(0, x-p['w']/2)):int(x+p['w']/2)+1].reshape(-1, 3).mean(0)
     # Pale spots get a deeper plaque so the showpiece stays readable.
-    dim = min(1, .36/(box.mean()*RIBBON)); q = p['size']*.7
+    pale = len(sys.argv) > 6 and box.mean() > .5
+    dim = 1 if pale else min(1, .36/(box.mean()*RIBBON)); q = p['size']*.7
     area = tuple(round(v*SC) for v in (max(0, x-p['w']/2-q), max(0, y-p['h']/2-q), min(N, x+p['w']/2+q), min(N, y+p['h']/2+q)))
     patch = img.crop(area); shape = Image.new('L', patch.size); ImageDraw.Draw(shape).rounded_rectangle([0, 0, patch.width-1, patch.height-1], q*2*SC, fill=255)
     img.paste(Image.eval(patch, lambda v: int(v*dim)), area[:2], shape)
     tone = np.clip(box/max(box.max(), .01)*.35 + .65, 0, 1)*255
-    art = setter.draw(p, max(5, round(p['size']*SC)), tuple(int(v) for v in tone))
-    img.paste(art, (round(x*SC-art.width/2), round(y*SC-art.height/2)), art)
+    if pale: tone = box*.28*255
+    piece = setter.draw(p, max(5, round(p['size']*SC)), tuple(int(v) for v in tone))
+    img.paste(piece, (round(x*SC-piece.width/2), round(y*SC-piece.height/2)), piece)
 teeth = [('-3',642,580),('-2',655,573),('-1',672,565),('0',696,553),('1',723,545),('2',754,541),('3',782,541),('4',800,545)]
 for t, x, y in teeth:                         # the integers, one per tooth
     ImageDraw.Draw(img).text((x*SC, y*SC), t, font=font(0, round(11*SC)), fill=(120, 72, 78), anchor='mm')
