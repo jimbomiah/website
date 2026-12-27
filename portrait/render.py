@@ -1,5 +1,5 @@
 """Draw a picture entirely out of poems: each line of text follows the grain of the image.
-usage: render.py IMAGE POEMS FONTDIR OUT.jpg [scale] [REPAINTED.png] (showpieces.txt is read from the POEMS folder)"""
+usage: render.py IMAGE POEMS FONTDIR OUT.jpg [scale] [REPAINTED.png] [white|black] (showpieces.txt is read from the POEMS folder)"""
 import sys, math, random, glob, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -9,6 +9,7 @@ import showpieces
 from regions import region_map, NAMES
 src, poems_path, fontdir, out = sys.argv[1:5]
 SC = int(sys.argv[5]) if len(sys.argv) > 5 else 8
+PLAIN_BG = sys.argv[7] if len(sys.argv) > 7 else ''       # letters only, on a plain ground
 random.seed(14); M = 4; RIBBON = .68 if len(sys.argv) < 7 else 1.0                       # M: collision-mask resolution
 im = Image.open(src).convert('RGB').resize((1000, 1000), Image.LANCZOS)
 rgb = np.asarray(im).astype(float) / 255; N = 1000
@@ -61,6 +62,7 @@ def alpha(base): return lambda s: ''.join(chr(base+ord(c)-97) if 'a' <= c <= 'z'
 PLAIN, FRAK, SCRIPT, DOUBLE, SLANT = (lambda s: s), alpha(0x1D586), alpha(0x1D4EA), alpha(0x1D552), alpha(0x1D656)
 STYLES = {'hair': [PLAIN, PLAIN, SCRIPT, FRAK, SLANT], 'sky': [PLAIN, SLANT, DOUBLE], 'skin': [PLAIN, PLAIN, SLANT],
           'eye': [PLAIN], 'mouth': [PLAIN], 'pin': [DOUBLE, PLAIN]}
+if PLAIN_BG: STYLES.update(hair=[PLAIN, PLAIN, PLAIN, SCRIPT, FRAK], sky=[PLAIN], skin=[PLAIN], pin=[PLAIN])   # heavy faces carry the tone
 SEP = {'hair': ' ❀ ', 'sky': ' ☀ ', 'skin': ' · ', 'eye': ' ✦ ', 'mouth': ' · ', 'pin': ' △ '}
 poems, cur = {n: [] for n in NAMES}, None
 for l in open(poems_path, encoding='utf-8'):
@@ -159,7 +161,7 @@ for minlen, step in ((60, 2.0), (22, 1.5), (7, 1.2)):
                 glyphs.append((ch, xm, ym, math.atan2(y1-y0, x1-x0), float(np.interp(np.interp(t+w/2, em, idx), idx, ss)), home))
             t += w + stretch
         for (a, b), (c, e), v in zip(pts, pts[1:], ss):
-            od.line([a*M, b*M, c*M, e*M], fill=255, width=max(1, int(v*.72*M)))
+            od.line([a*M, b*M, c*M, e*M], fill=255, width=max(1, int(v*(.60 if PLAIN_BG else .72)*M)))
 
 # --- ink ---
 # Each line sits on a ribbon of the picture's own colour, so the tones survive from a distance.
@@ -175,10 +177,23 @@ if len(sys.argv) > 6:                         # repaint: dark letters on light r
     dark[reg == 1] *= (.62, .74, 1.)      # paper and sky: blue ink
     light = (art*.45 + .55)*255
     ink = np.where(lum > .5, dark, light)
+COVER = .62                                   # roughly how much of the ground the letters hide
+if PLAIN_BG:
+    img.paste((255, 255, 255) if PLAIN_BG == 'white' else (0, 0, 0), (0, 0, *img.size))
+    if PLAIN_BG == 'white':                   # overdo the darkness so that ink plus bare paper averages to the painting
+        ink = np.clip(1-(1-art)/np.where(reg == 3, .85, COVER)[..., None], 0, 1); top = ink.max(2, keepdims=True)
+        ink = np.minimum(ink, .80 + .2*(ink-top)) * 255
+    else:
+        ink = art**.9/COVER; ink = np.maximum(ink/np.maximum(1, ink.max(2, keepdims=True)), .13) * 255
+# Letters only: tone comes from weight. Strokes thicken in the shadows (on white) or in the lights (on black).
+tone_ = blur(art @ [.3, .59, .11], .8)
+heft = np.zeros((N, N), int)
+if PLAIN_BG: heft = np.round(np.clip(((1-tone_)-.12)/.6 if PLAIN_BG == 'white' else (tone_-.2)/.5, 0, 1)*4).astype(int)
+def stroke(h, px): return round(px*.0095*h)
 for ch, x, y, a, s, _ in glyphs:
-    p = max(6, round(s*SC*1.04)); deg = round(-math.degrees(a)/3)*3; key = (ch, p, deg)
+    p = max(6, round(s*SC*1.04)); deg = round(-math.degrees(a)/3)*3; h = int(heft[min(N-1, int(y)), min(N-1, int(x))]); key = (ch, p, deg, h)
     if key not in masks:
-        c = Image.new('L', (p*2, p*2)); ImageDraw.Draw(c).text((p, p), ch, font=font(face(ch), p), fill=255, anchor='ms')
+        c = Image.new('L', (p*2, p*2)); ImageDraw.Draw(c).text((p, p), ch, font=font(face(ch), p), fill=255, anchor='ms', stroke_width=stroke(h, p))
         masks[key] = c.rotate(deg, Image.BICUBIC)
     col = tuple(int(v) for v in ink[min(N-1, int(y)), min(N-1, int(x))])
     img.paste(col, (round(x*SC - s*SC*.27*math.sin(a))-p, round(y*SC + s*SC*.27*math.cos(a))-p), masks[key])
@@ -186,10 +201,12 @@ under = blur(art @ [.3, .59, .11], 1.5)        # dark ink on light paint, light 
 for p in show.values():
     for ch, f, em, x, y, t, emoji in p['glyphs']:
         if not (0 <= x < N and 0 <= y < N): continue
-        m = setter.stamp(ch, f, max(6, round(em*SC*1.04)), t, emoji); at_ = (round(x*SC)-m.width//2, round(y*SC)-m.height//2)
+        px_ = max(6, round(em*SC*1.04)); m = setter.stamp(ch, f, px_, t, emoji, stroke(int(heft[int(y), int(x)]), px_)//2); at_ = (round(x*SC)-m.width//2, round(y*SC)-m.height//2)
         if emoji: img.paste(m, at_, m)
         else:
-            c = ink[int(y), int(x)]; c = c*.42 if under[int(y), int(x)] > .5 else c*.45 + 140      # a touch firmer than its neighbours
+            c = ink[int(y), int(x)]
+            if PLAIN_BG: c = np.minimum(c, 62+.35*c) if PLAIN_BG == 'white' else np.maximum(c, 105+.45*c)
+            else: c = c*.42 if under[int(y), int(x)] > .5 else c*.45 + 140      # a touch firmer than its neighbours
             img.paste(tuple(int(v) for v in c), at_, m)
 img.save(out, quality=90)
 print(len(glyphs) + sum(len(p['glyphs']) for p in show.values()), 'glyphs;', len(show), 'showpieces;',

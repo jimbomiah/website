@@ -62,9 +62,9 @@ class Setter:
             vv -= H/2
             for ch, f, u, emoji in items: p['glyphs'].append((ch, f, s, *at(u-W/2, vv), emoji))
             p['rowpaths'].append([at(a-W/2+(b-a)*q/24, vv)[:2] for q in range(25)])
-    def stamp(self, ch, f, px, t, emoji):
+    def stamp(self, ch, f, px, t, emoji, bold=0):
         """Mask (or colour emoji) for one glyph, rotated; its centre line sits at the middle."""
-        key = (ch, f, px, round(math.degrees(t)*2), emoji)
+        key = (ch, f, px, round(math.degrees(t)*2), emoji, bold)
         if key in self.cache: return self.cache[key]
         n = px*3
         if emoji:
@@ -74,5 +74,5 @@ class Setter:
         else:
             size, w = px, self.font(f, px).getlength(ch[0])
             if f != self.sans and w > px*.76: size = max(4, int(px*px*.76/w))
-            c = Image.new('L', (n, n)); ImageDraw.Draw(c).text((n/2, n/2+px*.33), ch, font=self.font(f, size), fill=255, anchor='ms')
+            c = Image.new('L', (n, n)); ImageDraw.Draw(c).text((n/2, n/2+px*.33), ch, font=self.font(f, size), fill=255, anchor='ms', stroke_width=bold)
         self.cache[key] = c.rotate(-key[3]/2, Image.BICUBIC); return self.cache[key]
