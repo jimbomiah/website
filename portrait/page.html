@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Amber in verse</title>
-<meta name="claude:search" content="A zoomable portrait of a laughing woman with windblown golden hair in watercolour, written over in lines of tiny poetry. Zoom from the whole face down to single poems, fade the paint away until only letters are left, or follow a guided tour of twelve glyph-art pieces hidden in the hair, eyes, laugh and pink triangle hair clip. A deep-zoom text portrait, or calligram.">
+<meta name="claude:search" content="A zoomable portrait of a laughing woman with windblown golden hair, drawn entirely in lines of tiny coloured poetry. Zoom from the whole face down to single poems, fade in the watercolour behind the words, or follow a guided tour of twelve glyph-art pieces hidden in the hair, eyes, laugh and pink triangle hair clip. A deep-zoom text portrait, or calligram.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze+Gotisch:wght@600&display=swap">
 <style>
@@ -11,8 +11,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 400px;overflow:hidden}
-#stage{position:relative;background:var(--sky) url(tiles/0_0_0.jpg) center/contain no-repeat;transition:background-color 1.4s}
-#stage.bare{background-color:#fff}
+#stage{position:relative;background:#fff url(letters/0_0_0.jpg) center/contain no-repeat;transition:background-color 1.4s}
+#stage.painted{background-color:var(--sky)}
 #view{width:100%;height:100%}
 #words{position:absolute;left:12px;top:12px;background:var(--pink);color:var(--bark)}
 #words:hover{background:#ffcbd8}
@@ -39,13 +39,13 @@ nav{display:flex;gap:8px;position:sticky;bottom:-16px;background:var(--bark);pad
 </head>
 <body>
 <main id="stage" aria-label="Zoomable portrait"><div id="view"></div>
-<button id="words" aria-pressed="false">Just the words</button>
+<button id="words">Add the paint</button>
 <div id="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole portrait</button></div></main>
 <aside>
 <h1>Amber in verse</h1>
 <div id="card" aria-live="polite">
 <h2 id="name">Every strand is a line of poetry</h2>
-<p id="where">Pinch, scroll or drag to get closer. Twelve bigger poems are hidden inside. Tap “Just the words” to lift the paint away.</p>
+<p id="where">Pinch, scroll or drag to get closer. Twelve bigger poems are hidden inside. Tap “Add the paint” to see it in watercolour.</p>
 </div>
 <pre id="poem" tabindex="0" aria-label="Poem text" hidden></pre>
 <p id="sign">For Amber. Big poems by Unicode Elemental, small ones written with Claude, with a few of Amber’s own words. #simsanta</p>
@@ -57,15 +57,15 @@ nav{display:flex;gap:8px;position:sticky;bottom:-16px;background:var(--bark);pad
 const PIECES=/*PIECES*/;
 const $=i=>document.getElementById(i);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let at=-1,view=null,intro=0,bare=false,fade=0;
+let at=-1,view=null,intro=0,painted=false,fade=0;
 const tiles=dir=>({width:12000,height:12000,tileSize:1500,tileOverlap:0,minLevel:0,maxLevel:4,getTileUrl:(l,x,y)=>`${dir}/${l}_${x}_${y}.jpg`});
 if(window.OpenSeadragon){
   view=OpenSeadragon({element:$('view'),showNavigationControl:false,showNavigator:false,visibilityRatio:.6,minZoomImageRatio:.8,maxZoomPixelRatio:3,
     animationTime:still?0:1.6,springStiffness:7,gestureSettingsMouse:{clickToZoom:false,dblClickToZoom:true},
-    tileSources:tiles('tiles')});
+    tileSources:tiles('letters')});
   view.addOnceHandler('open',()=>{
     $('stage').style.backgroundImage='none';
-    view.addTiledImage({tileSource:tiles('letters'),opacity:0});
+    view.addTiledImage({tileSource:tiles('tiles'),opacity:0});
     if(still)return;
     // Open inside the near eye, then pull back to the whole face.
     view.viewport.fitBounds(box(PIECES.find(p=>p.id==='shimmer')),true);
@@ -73,20 +73,19 @@ if(window.OpenSeadragon){
   });
   for(const e of['canvas-press','canvas-scroll'])view.addHandler(e,wake);
 }
-// The letters-only picture lies on top of the painting; the button fades it in and out without moving the view.
+// The page opens on the letters. The painting lies on top, unseen, and the button fades it in and out without moving the view.
 function flip(){
-  const ink=view&&view.world.getItemAt(1);if(!ink)return;
-  bare=!bare;cancelAnimationFrame(fade);
-  $('words').textContent=bare?'Bring back the paint':'Just the words';$('words').setAttribute('aria-pressed',bare);$('stage').classList.toggle('bare',bare);
-  // The painting stays put underneath, so a letter tile that is still loading shows paint, never a hole.
-  const to=bare?1:0,ms=still?1:1600,asked=performance.now();let from=null,t0=0;
-  if(bare&&ink.getOpacity()<.01)ink.setOpacity(.01);          // starts the letters loading
+  const paint=view&&view.world.getItemAt(1);if(!paint)return;
+  painted=!painted;cancelAnimationFrame(fade);
+  $('words').textContent=painted?'Just the words':'Add the paint';$('stage').classList.toggle('painted',painted);
+  const to=painted?1:0,ms=still?1:1600,asked=performance.now();let from=null,t0=0;
+  if(painted&&paint.getOpacity()<.01)paint.setOpacity(.01);   // starts the painting loading
   const step=now=>{
     if(from===null){
-      if(bare&&!ink.getFullyLoaded()&&now-asked<4000)return void(fade=requestAnimationFrame(step));
-      from=ink.getOpacity();t0=now;
+      if(painted&&!paint.getFullyLoaded()&&now-asked<4000)return void(fade=requestAnimationFrame(step));
+      from=paint.getOpacity();t0=now;
     }
-    const k=Math.min(1,(now-t0)/ms);ink.setOpacity(from+(to-from)*k*k*(3-2*k));
+    const k=Math.min(1,(now-t0)/ms);paint.setOpacity(from+(to-from)*k*k*(3-2*k));
     if(k<1)fade=requestAnimationFrame(step);
   };
   fade=requestAnimationFrame(step);
