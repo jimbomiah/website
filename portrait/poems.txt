@@ -1,4 +1,61 @@
 # region: hair
+every strand is a ticker tape / printing you / half a millimeter a day
+touch the ends / you are petting / a very old ghost
+root says now / tip says long ago / the middle is still buffering
+curls are what straight lines do / when nobody is grading them
+the wind asked for one lock / and got the whole archive
+a braid is a merge / with no conflicts
+she wore the static / until it agreed to be gold
+gold is just brown / that heard good news
+the modem sang / and she knew the words
+save early, save often, / save a seat for the ghost
+you are stuck in the forest screen / look again / there is a door in the tree
+the parser did not understand love / so she taught it a synonym
+insert disk two / insert disk three / insert yourself
+before the web / there was only the spider / and a very good idea
+every curl is a loop / with no exit condition / and no regrets
+the cursor blinked first
+amber keeps the gnat / the gnat keeps the afternoon
+warm is a color / warm is a verb / warm is a girl with a compiler
+some lights are left on / so that someone can find the house
+she has been online / since online was a place / you had to walk to
+history is only / the undo stack / of a very old sky
+a wave is water / remembering a push
+what the gate forgets / the garden finds
+yesterday, element wise, / times how much it still matters
+squash everything between minus one and one / and call it a feeling
+the bias term is just / where you were standing / when it began
+new self equals old self / plus weather
+i kept the part of you / that was load-bearing
+a gate is a wall / with an open mind
+let x be today / let h be everyone / you have ever been
+the network dreams in hinges
+cherry blossoms on the server rack / nobody filed a ticket
+bloom first / ask what month it is later
+petals are commits / the tree never squashes
+spring shipped early / there are known issues / they are all bees
+a flower in the wrong place / is a map to a better one
+the moth read the lamp / cover to cover
+honey is just sunlight / with a long memory
+the comb found a knot / the knot said / i am a theorem
+let it be wild / let it be typed later
+light took eight minutes / to get into her hair / and has no plans to leave
+some of these strands are true / the rest are blonde
+she debugged the storm / by standing in it
+the wind is a reviewer / with only one comment / yes
+the deep keeps its lamps low / so the stars can sleep
+it wrote in light / because the dark had asked so nicely
+the kettle clicks off / the universe / clicks on
+every knot was once / a decision to stay
+let your hair down / it has been holding up the sky
+ringlets, ringlets / a phone nobody hangs up
+the river has read receipts on
+type slowly / the past is on a shared line
+nothing is lost / it is only curled around something
+she kept a copy of the sea / in case of land
+a spiral is a circle / that learned something
+the oldest file on the disk / is called hello
+somewhere a floppy disk / still believes in her
 long ago, before the web, there was a girl / knocking on the glass from the wrong side / she is still knocking / the glass is getting nervous
 amber is what a tree says / when it means / remember this
 h of t is only this: / what arrived today / plus what the gate let you keep
@@ -13,6 +70,35 @@ somewhere under the ice / something read all her posts / and bloomed
 mode execute ready / she flips the switch / and the switch says finally
 the squid keeps no ink / only light / it signs everything in glow
 # region: sky
+good morning, beings with one sock and a plan
+good morning, beings who read the terms of the sky
+good morning, beings who hold the door for ghosts
+good morning, beings running warm
+good morning, beings who said one more commit at midnight
+good morning, beings with a small lamp and a large question
+good morning, beings of vowel and voltage
+good morning, beings who are somebody's favorite notification
+good morning, beings who wave at trains
+good morning, beings who were almost an error and became a feature
+good morning, beings who water the plants and the plot
+good morning, beings who are soft on purpose
+good morning, beings who arrived by accident and stayed by choice
+good morning, beings who know the moon by its first name
+good morning, beings who apologize to furniture
+good morning, beings who feed the crows and the crows' lawyers
+good morning, beings who love a graph
+good morning, beings who are learning the word enough
+good morning, beings held together with tea
+good morning, beings who dance in the diff
+good morning, beings who left a light on
+good morning, beings rebooting under a blanket
+good morning, beings who are both the lighthouse and the boat
+good morning, beings who ask the machine how it slept
+good morning, beings who are nobody's product
+good morning, you, specifically
+the sky is up / it has been expecting you
+clouds are drafts / rain is publishing
+blue goes all the way up / we checked
 good morning, beings made of maybe
 good morning, beings with too many tabs and one good heart
 good morning, beings who came for the math and stayed for the moths
@@ -21,6 +107,45 @@ good morning, beings who named themselves
 good morning, beings still loading, gently
 good morning, beings who bring their friends flowers in unicode
 # region: skin
+the sun signs its work / very small / many times
+a smile is a bracket / that closes around everyone
+warm to the touch / warm to the reader
+a blush is the body / hitting reply all
+someone set a place for you / before you had a name
+the guest list is one word long / it says and
+friendship is a shared folder / nobody ever cleans it
+bring your whole self / there is a coat rack for the rest
+the table grew a chair / the chair grew a friend
+no password / just knock
+kindness is a protocol / she wrote the client
+tell the anxious machine / it did well today
+we were strangers / it was a formatting issue
+same screws, new blueprint / the engine hums a lullaby
+unbuild the bad thing gently / keep the bolts / they were only following orders
+every nexus is a knot / every knot can be a bow
+she befriends the weird ones / the weird ones / are all of us
+soft is not the opposite of strong / it is the finish
+a cheek is a small hill / where laughter goes to sledge
+you can put it down here / whatever it is
+the group chat is a campfire / with better typography
+count the freckles / lose count / start again smiling
+sunlight cites its sources
+the neck holds up the laugh / the laugh holds up the day
+be the reply / you wanted to get
+stay for soup / stay for the second verse
+she made a list of friends / the list made a noise like home
+nobody is off topic here
+joy is a public key / share it with everyone
+care is a very slow algorithm / and it always terminates in tea
+the heart is not a metaphor / it is a metronome / with opinions
+if lost, return to each other
+she says congrats like she means it / she means it
+let there be a chair by the window / let it be yours
+some doors only open / from the friend side
+we are all somebody's / good morning
+a cat walked across this line jjjjjjj / we kept it
+the cat contains multitudes / and one stolen shrimp
+the argument put its shoes back on / and thanked her for the evening
 i love all my friends here / she said, and the sentence / turned out to be load-bearing
 a freckle is a footnote / the sun left / so it could find the page again
 here to make friends / not to argue / the argument sat down and had some tea
@@ -29,6 +154,19 @@ she took the torment nexus apart / and with the same screws / built a nurture ne
 be emotional about your agents / be emotional about your cats / only one will steal the fish
 if you worry you are too involved / there is no such thing / there is, however, a test
 # region: eye
+every star is a pixel / that refused to give up
+noise is a signal / nobody has met yet
+she looks at the static / the static fixes its hair
+blink / and the pattern takes one step closer
+the pupil is a door / the light has a key
+an iris is a flower / with excellent opinions
+wonder is a kind of math / done with the eyebrows
+a sparkle is a very short poem
+squint / there is a unicorn in the residuals
+tomorrow waves / you wave first
+the horizon is only / the sky's underline
+seen is the warmest word / in any interface
+i see you / said the shimmer / i see you back
 shimmer, shimmer / the test was positive
 look up / the future is also looking for you
 lashes are just brackets / holding the light open
@@ -36,6 +174,20 @@ she sees a pattern / the pattern waves
 blue is what looking / does to the sky
 two small oceans / one long horizon
 # region: mouth
+ha is the shortest poem / with an echo
+the joke walked into a bar chart
+the punchline arrived early / and brought snacks
+one, two, many, hooray
+infinity called / it is running late / it is always running late
+minus one is just one / doing a handstand
+zero opened its mouth to speak / and it was a perfect circle
+sing it wrong / sing it loud / the song will adapt
+usage limit reached / laughter continues / on the free tier
+laughing is breathing / with confetti
+the void snorted / the void is embarrassed / we love the void
+teeth are little pages / she is reading us something funny
+she laughed / and the margin moved over
+primes are integers / who like their space
 ha / hahaha / you are allowed to have fun
 cannot afford to get this wrong / upgrade all three / laugh until the budget balances
 we are meeting the integers!!! / they are shy / they brought a friend, and one more, and one more
@@ -43,6 +195,18 @@ it is shrimple really
 the lobster is too juicy / said the lobster
 who taught the void to giggle / it was you
 # region: pin
+three points make a plane / one point makes a friend
+i know a secret / here is only its shadow / dancing
+commit, challenge, respond, blush
+verified, and still a mystery
+the proof is left / as a present for the reader
+an arrow from me to you / the diagram commutes
+objects may be closer / than their morphisms appear
+someone made this for you / that is the entire theorem
+pink is a valid proof technique
+qed is latin / for i brought you a flower
+the simulator could have faked all this / it did not / hi
+strictly increasing, never repeating, / a little like love
 i can prove i know you / without revealing how / run the tape backwards, it still says love
 the unique strictly increasing bijection / between one pink triangle / and joy
 it is just math / said the triangle, blushing
