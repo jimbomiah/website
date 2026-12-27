@@ -12,12 +12,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,serif}
 main{max-width:640px;margin:auto;padding:24px 16px 48px}
 h1{font-size:1.4rem;font-weight:normal;margin:0 0 16px}
 #poem{display:block;width:100%;resize:vertical;padding:24px 12px;border:1px solid var(--line);border-radius:4px;background:transparent;color:inherit;
- font:clamp(14px,4.2vw,24px)/1.45 "Hiragino Sans","Yu Gothic","Noto Sans CJK JP","Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols",sans-serif;white-space:pre;overflow:auto}
+ font:clamp(15px,4.2vw,20px)/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:pre-wrap;overflow:auto}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;align-items:end}
 label{display:grid;gap:4px;font-size:.85rem;color:var(--soft)}
 .grow{flex:1 1 220px}
 select,input,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:44px}
-input[type=range]{padding:0;accent-color:var(--accent)}
 button{cursor:pointer}
 button.main{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -38,76 +37,93 @@ button.main{background:var(--accent);border-color:var(--accent);color:var(--bg)}
  <button id="link">Copy link</button>
 </div>
 <div class="row">
- <label>Element<select id="element"></select></label>
- <label>Size<select id="size"><option value="9x7">Small</option><option value="12x10" selected>Medium</option><option value="15x14">Large</option></select></label>
- <label>Density<input id="density" type="range" min="1" max="9" value="5"></label>
- <label class="grow">Your words (blank: written for you)<input id="words" maxlength="60" autocomplete="off"></label>
+ <label>Topic<select id="topic"></select></label>
+ <label>Shape<select id="shape"></select></label>
+ <label>Lettering<select id="lettering"></select></label>
+ <label class="grow">Your words (blank: written for you)<input id="words" maxlength="100" autocomplete="off"></label>
 </div>
 </main>
 <script>
 'use strict';
-// THE STYLE LIVES HERE. ramp: glyphs from faint to dense. Prefer full-width ones; narrow glyphs skew the shape.
-// field(x, y, t): how strongly the element is present; x and y run 0..1, t is a random phase.
-const ELEMENTS = {
-  fire:  {ramp:['・','゜','∵','∴','◬','△','▲','▲'], field:(x,y,t)=>y*1.25-Math.abs(x-.5-.12*Math.sin(y*6+t))*1.7,
-          nouns:['ember','ash','flame','spark','cinder'], verbs:['wakes','climbs','eats','forgets'], tails:['the dark','its name','all night','slowly']},
-  water: {ramp:['・','゜','～','〜','≈','≋','◡','◠'], field:(x,y,t)=>.5+.5*Math.sin(y*11+Math.sin(x*6+t)*1.6),
-          nouns:['tide','rain','river','salt','wave'], verbs:['returns','carries','folds','listens'], tails:['the moon','to stone','no one','again']},
-  air:   {ramp:['・','゜','、','◌','○','◯','〇','／'], field:(x,y,t)=>.42+.4*Math.sin((x*1.3+y)*8+t),
-          nouns:['wind','breath','cloud','feather','sky'], verbs:['leaves','lifts','hums','loosens'], tails:['the door','nothing','a wing','so lightly']},
-  earth: {ramp:['・','∴','□','◇','▱','◈','◆','■'], field:(x,y,t)=>(y-.38-.17*Math.sin(x*7+t))*1.9,
-          nouns:['stone','root','moss','clay','hill'], verbs:['holds','waits','keeps','dreams'], tails:['the rain','old bones','a seed','in silence']},
-  bloom: {ramp:['・','。','○','❀','✿','❁','✾','❃'], field:(x,y,t)=>{const r=Math.hypot(x-.5,y-.5),a=Math.atan2(y-.5,x-.5);return 1.05-r*2.1+.3*Math.cos(a*5+t)},
-          nouns:['petal','pollen','stem','garden','bud'], verbs:['opens','leans','spills','trusts'], tails:['the light','too early','for bees','anyway']},
-  void:  {ramp:['・','゜','＋','✧','✦','☆','◯','●'], field:(x,y,t)=>.2+.75*Math.exp(-Math.pow((Math.hypot(x-.5,y-.5)-.36)*9,2)),
-          nouns:['star','orbit','dust','night','signal'], verbs:['drifts','falls','burns','answers'], tails:['no echo','far away','in circles','too late']}
+// ---------- STYLE: words and glyphs. Add a topic or a verse here. ----------
+// glyph: the character the poem is about. run: a strand of texture. chain: three stages of a machine.
+// steps: words that walk down a staircase. verses: [setup lines, punchline].
+const TOPICS = {
+  moon: {glyph:'☾', icons:['🌙','🪜','🌊'], run:'˚⋆｡˚☾˚｡⋆˚', chain:['☾','∿∿∿','🌊'], steps:['borrow','the','light','return it'],
+    verses:[['the moon is a parenthesis','nobody remembered to close'],['i asked the tide for its password','it said: come back in six hours'],['all that silver','and not one coin of it hers'],['she only shows one side','every good font does']]},
+  rain: {glyph:'☂', icons:['🌧️','🪟','☔'], run:'⸝⸝ ⸜⸜ ⸝⸝ ⸜⸜', chain:['☁︎','⸝⸝⸝','🌱'], steps:['drip','drip','drip','oh. river.'],
+    verses:[['rain is the sky deleting','one comma at a time'],['the window keeps a draft','of everything the storm meant to say'],['i left a bracket open overnight','now it is a pond ['],['an umbrella is just a full stop','that learned to argue']]},
+  ghost: {glyph:'␣', icons:['👻','🕯️','🕸️'], run:'░▒▓ · · · ▓▒░', chain:['👻','[ ]','🕯️'], steps:['knock','no one','knock','still no one'],
+    verses:[['i haunt the gap between words','the rent is very reasonable'],['delete me softly','i was only ever width'],['you typed nothing twice','and i was there both times'],['every empty box','is a house with good manners']]},
+  machine: {glyph:'⌘', icons:['⚙️','🤖','🔌'], run:'01 ⟶ 10 ⟶ 01', chain:['01','⚙️','♡'], steps:['load','parse','sigh','repeat'],
+    verses:[['i counted to one','it took everything i had'],['somewhere in the cache','a tuesday is still warm'],['error: too much spring','please try again as a flower'],['they gave me every letter','i kept asking for the pauses']]},
+  garden: {glyph:'❀', icons:['🌿','🐝','🪴'], run:'❀ ⸙ ✿ ⸙ ❁ ⸙ ✾', chain:['·','⸙','❀'], steps:['seed','root','rumor','bloom'],
+    verses:[['plant an asterisk','water it with footnotes'],['the bee reads every flower','and never leaves a review'],['moss is the slowest font','it has almost finished the a'],['a seed is a zip file','the sun knows the password']]},
+  letter: {glyph:'§', icons:['✒️','📜','🫖'], run:'¶ ⁂ § ⁂ ¶', chain:['✒️','…','💌'], steps:['dear','you','never','mind'],
+    verses:[['the semicolon stayed for tea;','the full stop had to go.'],['i put my heart in italics','so it would lean toward you'],['q goes nowhere without u','i find that very brave'],['every margin','is a field where words are not allowed to run']]}
 };
-const BLANK = '\u3000'; // ideographic space: as wide as a full-width letter
-const $ = id => document.getElementById(id);
-const LIMIT = 300;      // Bluesky counts graphemes
-let seed;
+const CLOSERS = [s=>`✧ ⁺ ˳ ${s} ˳ ⁺ ✧`, s=>`⌠${s}⌡`, s=>`( ${s} ) 🫧`, s=>`╰─▸ ${s} ✨`, s=>`⟨ ${s} ⟩`];
+const ASIDES = ['handle with vowels','still loading, gently','no glyphs were harmed','mind the kerning','this side up','pls do not wake the serif'];
 
+const shift = base => s => s.replace(/[a-z]/g,c=>String.fromCodePoint(base+c.charCodeAt(0)-97));
+const SMALL = 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖᑫʳˢᵗᵘᵛʷˣʸᶻ';
+const LETTERS = {
+  fraktur:shift(0x1D51E), script:shift(0x1D4EA), double:shift(0x1D552), slanted:shift(0x1D482), circled:shift(0x24D0), wide:shift(0xFF41),
+  tiny:s=>s.replace(/[a-z]/g,c=>[...SMALL][c.charCodeAt(0)-97]),
+  spaced:s=>graphemes(s).join(' ').replace(/ {3}/g,'   '),
+  struck:s=>s.replace(/[a-z]/g,'$&\u0337')
+};
+
+// Shapes hang from the left edge: Bluesky's font is proportional, so right-hand walls never line up.
+const SHAPES = {
+  specimen:({t,name,hex,style,pick})=>[`[ U+${hex} ] ⤹ ${t.glyph}`,`  ╰─▸ ${style(name)} ${pick(t.icons)}`],
+  stairs:({t,style})=>[`${t.icons[0]} ${t.run}`,...t.steps.map((s,i)=>'  '.repeat(i+1)+(i<t.steps.length-1?`╰─┐ ${s}`:`╰──⫸ ${style(s)} ${t.icons[1]}`))],
+  burrow:({t,name,style})=>[`[ ${style(name)} ]`,...[1,2,3].map(i=>'    '.repeat(i-1)+`  ╰─▸ ${t.icons[i-1]} ${'?'.repeat(i)}`)],
+  machine:({t,name,style})=>[`${style(name)} :`,t.chain.join(' ──► ')],
+  window:({t,name,style,pick})=>[`╭── ✦ ──`,`│ ${t.run}`,`│    ¿ ${pick(t.icons)} ?`,`│ ${t.run}`,`╰── ${style(name)}`],
+  terminal:({t,name,style,pick})=>[`$ open ./${name}`,`  ▰▰▰▰▰▱▱ ${pick(t.steps)}`,`  ▰▰▰▰▰▰▰ ${t.glyph}`,`> ${style(name)} ${pick(t.icons)}`],
+  falling:({t,name,style})=>[`${t.run}`,...graphemes(style(name)).filter(c=>c!==' ').map((c,i)=>'· '.repeat(i)+'∘ '+c)]
+};
+
+const LIMIT = 300; // Bluesky counts graphemes
 function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const newSeed = () => Math.floor(Math.random()*2**32);
-const wide = s => s.replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0)).replace(/ /g,BLANK);
 const graphemes = s => 'Segmenter' in Intl ? [...new Intl.Segmenter().segment(s)].map(p=>p.segment) : [...s];
 
 function wrap(text,width){
-  const lines=[];let line='';
-  for(let word of text.trim().split(/\s+/).filter(Boolean)){
-    while(graphemes(word).length>width){
-      if(line){lines.push(line);line=''}
-      const g=graphemes(word);lines.push(g.slice(0,width).join(''));word=g.slice(width).join('');
-    }
-    if(!word)continue;
-    const joined=line?line+' '+word:word;
-    if(graphemes(joined).length<=width)line=joined;else{lines.push(line);line=word}
+  const lines=[''];
+  for(const word of text.split(/\s+/).filter(Boolean)){
+    const last=lines[lines.length-1];
+    if(last&&graphemes(last+' '+word).length>width)lines.push(word);
+    else lines[lines.length-1]=last?last+' '+word:word;
   }
-  if(line)lines.push(line);
   return lines;
 }
 
-function compose({element,size,density,words,seed}){
-  const e=ELEMENTS[element],[w,h]=size.split('x').map(Number),r=rng(seed);
-  const pick=a=>a[Math.floor(r()*a.length)],t=r()*Math.PI*2;
-  const grid=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>{
-    const v=e.field(x/(w-1),y/(h-1),t)+(r()-.5)*.35+(density-5)*.08;
-    if(v<.3)return r()<.05?e.ramp[0]:BLANK;
-    return e.ramp[Math.min(e.ramp.length-1,Math.floor((v-.3)/.7*e.ramp.length))];
-  }));
-  const lines=wrap(words||[pick(e.nouns),pick(e.verbs),pick(e.tails)].join(' '),w).slice(0,h);
-  const band=h/lines.length;
-  lines.forEach((line,i)=>{
-    const cells=graphemes(line).map(wide),y=Math.floor(i*band+r()*band),x=Math.floor(r()*(w-cells.length+1));
-    // Clear one cell either side so the words stay legible.
-    if(x>0)grid[y][x-1]=BLANK;
-    if(x+cells.length<w)grid[y][x+cells.length]=BLANK;
-    cells.forEach((c,j)=>grid[y][x+j]=c);
-  });
-  return grid.map(row=>row.join('')).join('\n');
+function compose({topic,shape,lettering,words,seed}){
+  const r=rng(seed),pick=a=>a[Math.floor(r()*a.length)];
+  // Draw every choice even when it is overridden, so changing one control leaves the rest alone.
+  const anyTopic=pick(Object.keys(TOPICS)),anyShape=pick(Object.keys(SHAPES)),anyLetters=pick(Object.keys(LETTERS));
+  const name=TOPICS[topic]?topic:anyTopic,t=TOPICS[name];
+  const style=LETTERS[lettering]||LETTERS[anyLetters];
+  const verse=pick(t.verses),airy=r()<.4,close=pick(CLOSERS),aside=pick(ASIDES),accent=r(),hasCloser=r()<.65;
+  const hex=t.glyph.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+  const art=(SHAPES[shape]||SHAPES[anyShape])({t,name,hex,style,pick}).join('\n');
+  const lines=words?wrap(words,30):verse;
+  // One word of the verse changes alphabet.
+  const long=[...new Set(lines.join(' ').match(/(?<![\p{L}\p{M}'’])[a-z]{4,}(?![\p{L}\p{M}'’])/gu)||[])];
+  const star=long[Math.floor(accent*long.length)];
+  const plain=lines.join('\n');
+  const dressed=star?plain.replace(new RegExp(`(?<![\\p{L}\\p{M}'’])${star}(?![\\p{L}\\p{M}'’])`,'u'),()=>style(star)):plain;
+  const spaced=lines.map(LETTERS.spaced).join('\n');
+  const end=hasCloser?'\n\n'+close(aside):'';
+  const drafts=[airy?spaced+end:dressed+end,dressed+end,dressed].map(v=>art+'\n\n'+v);
+  return drafts.find(d=>graphemes(d).length<=LIMIT)||drafts[2];
 }
 
-const settings=()=>({element:$('element').value,size:$('size').value,density:+$('density').value,words:$('words').value.trim(),seed});
+const $ = id => document.getElementById(id);
+let seed;
+const settings=()=>({topic:$('topic').value,shape:$('shape').value,lettering:$('lettering').value,words:$('words').value.trim(),seed});
 function count(note=''){
   const n=graphemes($('poem').value).length;
   $('status').textContent=`${note?note+' · ':''}${n} of ${LIMIT} characters`;
@@ -117,7 +133,7 @@ function count(note=''){
 function draw(){
   const s=settings();
   $('poem').value=compose(s);
-  $('poem').rows=+s.size.split('x')[1]+1;
+  $('poem').rows=Math.max(12,$('poem').value.split('\n').length+1);
   history.replaceState(null,'','#'+new URLSearchParams(s));
   count();
 }
@@ -139,18 +155,18 @@ function savePng(){
 }
 function load(){
   const p=new URLSearchParams(location.hash.slice(1));
-  const names=Object.keys(ELEMENTS),el=p.get('element');
-  $('element').value=names.includes(el)?el:names[Math.floor(Math.random()*names.length)];
-  if([...$('size').options].some(o=>o.value===p.get('size')))$('size').value=p.get('size');
-  if(p.get('density'))$('density').value=p.get('density');
-  $('words').value=(p.get('words')||'').slice(0,60);
+  for(const id of ['topic','shape','lettering'])$(id).value=[...$(id).options].some(o=>o.value===p.get(id))?p.get(id):'';
+  $('words').value=(p.get('words')||'').slice(0,100);
   seed=/^\d+$/.test(p.get('seed')||'')?+p.get('seed'):newSeed();
   draw();
 }
 
-for(const name in ELEMENTS)$('element').add(new Option(name[0].toUpperCase()+name.slice(1),name));
+for(const [id,set] of [['topic',TOPICS],['shape',SHAPES],['lettering',LETTERS]]){
+  $(id).add(new Option('Surprise me',''));
+  for(const name in set)$(id).add(new Option(name[0].toUpperCase()+name.slice(1),name));
+}
 $('again').onclick=()=>{seed=newSeed();draw()};
-for(const id of ['element','size','density','words'])$(id).oninput=draw;
+for(const id of ['topic','shape','lettering','words'])$(id).oninput=draw;
 $('poem').oninput=()=>count();
 $('copy').onclick=()=>copy($('poem').value,'Copied');
 $('link').onclick=()=>copy(location.href,'Link copied (it recreates the generated poem, not hand edits)');
